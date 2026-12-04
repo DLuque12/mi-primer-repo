@@ -49,7 +49,7 @@ def quote_from_html(html_text: str, now: datetime | None = None) -> dict:
     if m_date:
         try:
             source_date = datetime(
-                int(m_date.group(3)), MONTHS[m_date.group(2)), int(m_date.group(1))
+                int(m_date.group(3)), MONTHS[m_date.group(2)], int(m_date.group(1))
             ).date()
         except ValueError:
             pass
