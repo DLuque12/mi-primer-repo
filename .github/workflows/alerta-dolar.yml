@@ -1,0 +1,53 @@
+name: Alerta dólar a S/3.38
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/monitor_dolar.py"
+      - ".github/workflows/alerta-dolar.yml"
+  schedule:
+    # 08:00 a 18:45 hora de Lima (UTC-5), lunes a sábado, cada 15 min
+    - cron: "*/15 13-23 * * 1-6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buscador-telegram
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Comprobar sintaxis
+        run: python -m py_compile src/monitor_dolar.py
+      - name: Revisar cotización venta y notificar
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          USD_BUY_THRESHOLD: "3.380"
+        run: python src/monitor_dolar.py
+      - name: Guardar control de alertas
+        run: |
+          git config user.name "alerta-dolar[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/dolar_alert_state.json ]; then git add data/dolar_alert_state.json; fi
+          if git diff --cached --quiet; then
+            echo "Sin cambio de estado."
+          else
+            git commit -m "Actualizar estado de alerta del dólar"
+            git pull --rebase origin main
+            git push
+          fi
