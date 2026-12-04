@@ -42,9 +42,11 @@ def main() -> int:
         print("Telegram: falta TELEGRAM_BOT_TOKEN.")
         return 0
 
-    subscribers = load_subscribers(subscribers_path, token)
+    # Las preferencias se guardan cifradas: un usuario puede querer solo dólar.
+    inmuebles_optouts = load_subscribers(root / "data" / "inmuebles_optout.enc", token)
+    subscribers = load_subscribers(subscribers_path, token) - inmuebles_optouts
     if not subscribers:
-        print("Telegram: todavía no hay suscriptores registrados.")
+        print("Telegram: no hay suscriptores con alertas inmobiliarias activas.")
         return 0
 
     sent_state = load_sent_state(sent_path, token)
