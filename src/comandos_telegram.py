@@ -81,6 +81,9 @@ def main() -> int:
     state = load_json(state_path, {"last_update_id": 0})
     last_update_id = int(state.get("last_update_id") or 0)
     subscribers = load_subscribers(subscribers_path, token)
+    dolar_optout_path = root / "data" / "dolar_optout.enc"
+    dolar_optouts = load_subscribers(dolar_optout_path, token)
+    dolar_optouts_changed = False
 
     response = requests.get(
         f"https://api.telegram.org/bot{token}/getUpdates",
@@ -120,7 +123,7 @@ def main() -> int:
             send_telegram(token, chat_id, "🔕 Dejaste de recibir alertas. Puedes volver con /start.")
             continue
 
-        if command in {"/start", "/ofertas", "/nuevas", "/buscar", "/ayuda"} or text.lower() in {"hola", "ayuda"}:
+        if command in {"/start", "/ofertas", "/nuevas", "/buscar", "/ayuda", "/dolar", "/dolar_on"} or text.lower() in {"hola", "ayuda"}:
             if chat_id not in subscribers:
                 subscribers.add(chat_id)
                 subscribers_changed = True
@@ -135,6 +138,9 @@ def main() -> int:
                 "/nuevas - muestra solo ofertas que todavía no te envié\n"
                 "/ofertas - muestra las mejores ofertas actuales, incluso repetidas\n"
                 "/buscar - hace una búsqueda nueva ahora\n"
+                "/dolar - consultar precio venta actual\n"
+                "/dolar_off - pausar alertas de dólar\n"
+                "/dolar_on - reactivar alertas de dólar\n"
                 "/ayuda - muestra los comandos\n"
                 "/stop - deja de recibir alertas",
             )
@@ -173,6 +179,24 @@ def main() -> int:
                 )
             else:
                 send_telegram(token, chat_id, "⚠️ No pude completar la búsqueda nueva. Prueba nuevamente más tarde.")
+        elif command == "/dolar":
+            try:
+                from monitor_dolar import fetch_quote, format_quote
+                quote = fetch_quote()
+                send_telegram(token, chat_id, format_quote(quote))
+            except (requests.RequestException, ValueError) as exc:
+                print(f"Telegram: consulta del dólar falló: {exc}")
+                send_telegram(token, chat_id, "⚠️ No pude verificar el tipo de cambio venta ahora. Prueba más tarde.")
+        elif command == "/dolar_off":
+            if chat_id not in dolar_optouts:
+                dolar_optouts.add(chat_id)
+                dolar_optouts_changed = True
+            send_telegram(token, chat_id, "🔕 Alertas del dólar desactivadas. Las de inmuebles siguen activas. Usa /dolar_on para volver.")
+        elif command == "/dolar_on":
+            if chat_id in dolar_optouts:
+                dolar_optouts.remove(chat_id)
+                dolar_optouts_changed = True
+            send_telegram(token, chat_id, "🔔 Te avisaré si la mejor venta de dólar online llega a S/ 3.38 o menos.")
         elif command == "/ayuda" or text.lower() in {"hola", "ayuda"}:
             send_telegram(
                 token,
@@ -181,6 +205,9 @@ def main() -> int:
                 "/nuevas - mostrar solo ofertas que aún no te envié\n"
                 "/ofertas - reenviar las 5 mejores ofertas actuales y marcar repetidas\n"
                 "/buscar - buscar propiedades nuevamente ahora\n"
+                "/dolar - consultar el tipo de cambio venta\n"
+                "/dolar_off - pausar avisos del dólar\n"
+                "/dolar_on - reactivar avisos del dólar\n"
                 "/stop - dejar de recibir alertas",
             )
         else:
@@ -193,6 +220,8 @@ def main() -> int:
     )
     if subscribers_changed or not subscribers_path.exists():
         save_subscribers(subscribers_path, token, subscribers)
+    if dolar_optouts_changed:
+        save_subscribers(dolar_optout_path, token, dolar_optouts)
 
     print(
         f"Telegram: procesados {len(updates)} update(s); "
