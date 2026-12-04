@@ -196,7 +196,7 @@ def main() -> int:
             if chat_id in dolar_optouts:
                 dolar_optouts.remove(chat_id)
                 dolar_optouts_changed = True
-            send_telegram(token, chat_id, "🔔 Te avisaré si la mejor venta de dólar online llega a S/ 3.38 o menos.")
+            send_telegram(token, chat_id, "🔔 Te avisaré si TuCambista o Dollar House ofrecen dólares a S/ 3.38 o menos (venta), según cuantoestaeldolar.pe.")
         elif command == "/ayuda" or text.lower() in {"hola", "ayuda"}:
             send_telegram(
                 token,
