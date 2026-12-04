@@ -46,6 +46,7 @@ jobs:
           if [ -f data/telegram_update_state.json ]; then git add data/telegram_update_state.json; fi
           if [ -f data/telegram_subscribers.enc ]; then git add data/telegram_subscribers.enc; fi
           if [ -f data/dolar_optout.enc ]; then git add data/dolar_optout.enc; fi
+          if [ -f data/inmuebles_optout.enc ]; then git add data/inmuebles_optout.enc; fi
           if [ -f data/telegram_sent.enc ]; then git add data/telegram_sent.enc; fi
           if [ -f data/latest.json ]; then git add data/latest.json; fi
           if [ -f data/latest.md ]; then git add data/latest.md; fi
