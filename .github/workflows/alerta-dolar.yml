@@ -6,16 +6,17 @@ on:
     branches: [main]
     paths:
       - "src/monitor_dolar.py"
+      - "tests/test_monitor_dolar.py"
       - ".github/workflows/alerta-dolar.yml"
   schedule:
     # 08:00 a 18:45 hora de Lima (UTC-5), lunes a sábado, cada 15 min
-    - cron: "*/15 13-23 * * 1-6"
+    - cron: "7,22,37,52 13-23 * * 1-6"
 
 permissions:
   contents: write
 
 concurrency:
-  group: buscador-telegram
+  group: alerta-dolar
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +35,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Comprobar sintaxis
         run: python -m py_compile src/monitor_dolar.py
+      - name: Probar lectura de cotización y filtros de frescura
+        run: python -m unittest discover -s tests -p "test_monitor_dolar.py"
       - name: Revisar cotización venta y notificar
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
