@@ -84,6 +84,9 @@ def main() -> int:
     dolar_optout_path = root / "data" / "dolar_optout.enc"
     dolar_optouts = load_subscribers(dolar_optout_path, token)
     dolar_optouts_changed = False
+    inmuebles_optout_path = root / "data" / "inmuebles_optout.enc"
+    inmuebles_optouts = load_subscribers(inmuebles_optout_path, token)
+    inmuebles_optouts_changed = False
 
     response = requests.get(
         f"https://api.telegram.org/bot{token}/getUpdates",
@@ -123,28 +126,57 @@ def main() -> int:
             send_telegram(token, chat_id, "🔕 Dejaste de recibir alertas. Puedes volver con /start.")
             continue
 
-        if command in {"/start", "/ofertas", "/nuevas", "/buscar", "/ayuda", "/dolar", "/dolar_on"} or text.lower() in {"hola", "ayuda"}:
+        if command in {"/start", "/ofertas", "/nuevas", "/buscar", "/ayuda", "/dolar", "/dolar_on", "/solo_dolar", "/inmuebles_off", "/inmuebles_on"} or text.lower() in {"hola", "ayuda"}:
             if chat_id not in subscribers:
                 subscribers.add(chat_id)
                 subscribers_changed = True
 
-        if command == "/start":
+        if command in {"/solo_dolar", "/inmuebles_off"} or (
+            command == "/start" and len(text.split()) > 1
+            and text.split()[1].lower() == "solo_dolar"
+        ):
+            if chat_id not in inmuebles_optouts:
+                inmuebles_optouts.add(chat_id)
+                inmuebles_optouts_changed = True
+            if chat_id in dolar_optouts:
+                dolar_optouts.remove(chat_id)
+                dolar_optouts_changed = True
+            send_telegram(
+                token, chat_id,
+                "💵 <b>Listo, solo alertas del dólar.</b>\n"
+                "🔕 No recibirás más ofertas inmobiliarias automáticas.\n"
+                "🔔 Te avisaré cuando TuCambista o Dollar House vendan a "
+                "S/ 3.38 o menos.\n\n"
+                "Puedes consultar con /dolar y volver a activar inmuebles con /inmuebles_on.",
+            )
+        elif command == "/inmuebles_on":
+            if chat_id in inmuebles_optouts:
+                inmuebles_optouts.remove(chat_id)
+                inmuebles_optouts_changed = True
+            send_telegram(
+                token, chat_id,
+                "🏠 Alertas inmobiliarias reactivadas. Seguirás recibiendo las del dólar también.",
+            )
+        elif command == "/start":
             send_telegram(
                 token,
                 chat_id,
                 "✅ <b>Bot activado</b>\n"
-                "Recibirás nuevas oportunidades automáticamente.\n\n"
+                "Puedes recibir alertas de propiedades y del dólar.\n\n"
                 "Comandos:\n"
                 "/nuevas - muestra solo ofertas que todavía no te envié\n"
                 "/ofertas - muestra las mejores ofertas actuales, incluso repetidas\n"
                 "/buscar - hace una búsqueda nueva ahora\n"
                 "/dolar - consultar precio venta actual\n"
+                "/solo_dolar - recibir solo alertas del dólar\n"
+                "/inmuebles_on - reactivar las ofertas inmobiliarias\n"
                 "/dolar_off - pausar alertas de dólar\n"
                 "/dolar_on - reactivar alertas de dólar\n"
                 "/ayuda - muestra los comandos\n"
                 "/stop - deja de recibir alertas",
             )
-            send_current_offers(root, token, chat_id, "📋 <b>Mejores oportunidades actuales</b>")
+            if chat_id not in inmuebles_optouts:
+                send_current_offers(root, token, chat_id, "📋 <b>Mejores oportunidades actuales</b>")
         elif command == "/nuevas":
             send_current_offers(
                 root,
@@ -191,7 +223,7 @@ def main() -> int:
             if chat_id not in dolar_optouts:
                 dolar_optouts.add(chat_id)
                 dolar_optouts_changed = True
-            send_telegram(token, chat_id, "🔕 Alertas del dólar desactivadas. Las de inmuebles siguen activas. Usa /dolar_on para volver.")
+            send_telegram(token, chat_id, "🔕 Alertas del dólar desactivadas. Usa /dolar_on para volver.")
         elif command == "/dolar_on":
             if chat_id in dolar_optouts:
                 dolar_optouts.remove(chat_id)
@@ -206,6 +238,8 @@ def main() -> int:
                 "/ofertas - reenviar las 5 mejores ofertas actuales y marcar repetidas\n"
                 "/buscar - buscar propiedades nuevamente ahora\n"
                 "/dolar - consultar el tipo de cambio venta\n"
+                "/solo_dolar - recibir solo alertas del dólar\n"
+                "/inmuebles_on - volver a recibir alertas inmobiliarias\n"
                 "/dolar_off - pausar avisos del dólar\n"
                 "/dolar_on - reactivar avisos del dólar\n"
                 "/stop - dejar de recibir alertas",
@@ -222,6 +256,8 @@ def main() -> int:
         save_subscribers(subscribers_path, token, subscribers)
     if dolar_optouts_changed:
         save_subscribers(dolar_optout_path, token, dolar_optouts)
+    if inmuebles_optouts_changed:
+        save_subscribers(inmuebles_optout_path, token, inmuebles_optouts)
 
     print(
         f"Telegram: procesados {len(updates)} update(s); "
