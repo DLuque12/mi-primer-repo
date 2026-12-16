@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T05:54:36+00:00",
+  "generated_at": "2026-12-16T17:08:12+00:00",
   "max_price_usd": 60000,
   "sources": [
     "Urbania",
@@ -7,7 +7,26 @@
     "Mercado Libre",
     "LaEncontre"
   ],
-  "count": 0,
-  "new_count": 0,
-  "listings": []
+  "count": 1,
+  "new_count": 1,
+  "listings": [
+    {
+      "id": "980d48955842f4",
+      "source": "LaEncontre",
+      "property_type": "Terreno",
+      "district": "Surquillo",
+      "title": "Terreno en Surquillo, Lima",
+      "price_usd": 60000,
+      "area_m2": 177.0,
+      "price_per_m2": 338.98,
+      "url": "https://www.laencontre.com.pe/inmueble/618-84bc-1a2803d-452b4fcdb947-772d",
+      "raw_text": "$ 60,000 Terreno en Surquillo, Lima ¿Te imaginas tener tu propia casa de playa y disfrutar de escapadas cerca del mar? Hoy quiero presentarte una excelente ... 177m2",
+      "risk_score": 0,
+      "opportunity_score": 50.0,
+      "discount_vs_median_pct": null,
+      "parking_status": "unknown",
+      "parking_spaces": null,
+      "has_parking": false
+    }
+  ]
 }
